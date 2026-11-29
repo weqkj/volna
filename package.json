@@ -1,0 +1,14 @@
+{
+  "name": "volna",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Volna — мессенджер (PWA + Android через Capacitor, сервер на Supabase)",
+  "scripts": {
+    "serve": "npx --yes serve web -l 5173"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}

@@ -1,0 +1,55 @@
+name: Релиз (Android APK + веб-архив)
+# Запуск: git tag v0.2.0 && git push origin v0.2.0  — или вручную во вкладке Actions.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Capacitor + Android-проект
+        run: |
+          npm install
+          npx cap add android
+          # Android 10+ (API 29)
+          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 29/' android/variables.gradle
+          # Разрешения для звонков и уведомлений
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />#' android/app/src/main/AndroidManifest.xml
+          # Иконка
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${d%%:*}; s=${d##*:}
+            convert web/assets/icon-512.png -resize ${s}x${s} android/app/src/main/res/mipmap-$n/ic_launcher.png
+            cp android/app/src/main/res/mipmap-$n/ic_launcher.png android/app/src/main/res/mipmap-$n/ic_launcher_round.png
+            convert web/assets/icon-512.png -resize ${s}x${s} android/app/src/main/res/mipmap-$n/ic_launcher_foreground.png || true
+          done
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          npx cap sync android
+      - name: Сборка APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Файлы релиза
+        run: |
+          V=${GITHUB_REF_NAME#v}; [ "$GITHUB_REF_TYPE" = tag ] || V=dev
+          mkdir out
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/Volna-$V-android10plus.apk
+          (cd web && zip -qr ../out/Volna-$V-web.zip .)
+      - uses: actions/upload-artifact@v4
+        with: { name: volna, path: out/* }
+      - name: GitHub Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true
+          body: |
+            **Android 10+:** скачайте `.apk`, откройте и разрешите установку из этого источника.
+            **iOS 15+:** откройте сайт Volna в Safari → «Поделиться» → «На экран „Домой“».
+            **Браузер:** сайт на GitHub Pages.

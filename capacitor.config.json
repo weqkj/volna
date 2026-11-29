@@ -1,0 +1,7 @@
+{
+  "appId": "app.volna.messenger",
+  "appName": "Volna",
+  "webDir": "web",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}
