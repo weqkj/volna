@@ -24,7 +24,7 @@ export const on = (k, f) => listeners[k].push(f);
 
 /* ============================ SUPABASE ============================ */
 async function supa() {
-  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm");
+  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/+esm");
   const sb = createClient(C.supabaseUrl, C.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
   const fn = (name, body) =>
     fetch(`${C.supabaseUrl}/functions/v1/${name}`, {
