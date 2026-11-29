@@ -26,21 +26,19 @@ export const on = (k, f) => listeners[k].push(f);
 async function supa() {
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/+esm");
   const sb = createClient(C.supabaseUrl, C.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
-
-  // Штатный вызов Edge Functions (корректно работает с ключами sb_publishable_...)
-  const fn = async (name, body) => {
-    const { data, error } = await sb.functions.invoke(name, { body });
-    if (error) {
-      let msg = error.message || "Ошибка сервера";
-      try {
-        const ctx = await error.context?.json?.();
-        if (ctx?.error) msg = ctx.error;
-      } catch {}
-      throw new Error(msg);
-    }
-    if (data?.error) throw new Error(data.error);
-    return data;
-  };
+  const fn = (name, body) =>
+    fetch(`${C.supabaseUrl}/functions/v1/${name}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: C.supabaseAnonKey,
+      },
+      body: JSON.stringify(body),
+    }).then(async (r) => {
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) throw new Error(j.error || `Ошибка ${r.status}`);
+      return j;
+    });
 
   let uid = null, nonce = null, myChannel = null, chatChannels = {};
   const profCache = {};
@@ -161,7 +159,7 @@ function demo() {
     profiles: {
       me: { id: "me", name: "Вы", username: "you", bio: "Пробую Volna", color: "#6750A4", coins: 1250, premium_until: new Date(Date.now() + 7 * 864e5).toISOString(), badges: ["dev", "early"], last_seen: now() },
       masha: { id: "masha", name: "Маша", username: "masha", bio: "Дизайнер интерфейсов", color: "#E46962", coins: 0, premium_until: new Date(Date.now() + 9e9).toISOString(), badges: ["friend", "verified"], last_seen: now() },
-      igor: { id: "igor", name: "Игорь", username: "igor_dev", bio: "Бэкенд и кофе", color: "#E39B3B", coins: 0, premium_until: new Date(Date.now() + 9e9).toISOString(), badges: ["mod"], last_seen: ago(25) },
+      igor: { id: "igor", name: "Игорь", username: "igor_dev", bio: "Бэкенд и кофе", color: "#E39B3B", coins: 0, badges: ["mod"], last_seen: ago(25) },
       alina: { id: "alina", name: "Алина", username: "alina", bio: "", color: "#8E6BD8", coins: 0, badges: [], last_seen: ago(300) },
       oleg: { id: "oleg", name: "Олег", username: "oleg", color: "#3C8DDE", badges: [], last_seen: ago(5) },
       nuxoku: { id: "nuxoku", name: "nuxoku", username: "nuxoku", bio: "Создатель Volna. Монеты — пишите мне.", color: "#B4306B", badges: ["dev", "verified", "vip"], premium_until: new Date(Date.now() + 9e10).toISOString(), last_seen: now() },
@@ -178,13 +176,13 @@ function demo() {
     peerRead: { "c-masha": ago(20), "c-igor": now(), "c-alina": ago(1000) },
     seq: 100,
     messages: [
-      { id: 1, chat_id: "saved", sender_id: "me", kind: "text", body: "Заметки и файлы для себя ✨", created_at: ago(2000) },
+      { id: 1, chat_id: "saved", sender_id: "me", kind: "text", body: "Заметки и файлы для себя", created_at: ago(2000) },
       { id: 2, chat_id: "c-masha", sender_id: "masha", kind: "text", body: "Привет! Зацени новый дизайн Volna", created_at: ago(40) },
       { id: 3, chat_id: "c-masha", sender_id: "masha", kind: "text", body: "Стекло на iOS, Material You на Android", created_at: ago(39) },
       { id: 4, chat_id: "c-masha", sender_id: "me", kind: "text", body: "Выглядит потрясающе! Ставим в релиз", created_at: ago(30) },
       { id: 5, chat_id: "c-masha", sender_id: "masha", kind: "sticker", payload: { sticker: "donut2" }, created_at: ago(25) },
       { id: 6, chat_id: "c-masha", sender_id: "masha", kind: "gift", body: "За иконку", payload: { gift: "bear", price: 150 }, created_at: ago(22) },
-      { id: 7, chat_id: "c-team", sender_id: "igor", kind: "text", body: "Сервер на Supabase поднят 🚀", created_at: ago(90) },
+      { id: 7, chat_id: "c-team", sender_id: "igor", kind: "text", body: "Сервер на Supabase поднят", created_at: ago(90) },
       { id: 8, chat_id: "c-team", sender_id: "oleg", kind: "text", body: "Новые формы значков готовы", created_at: ago(70) },
       { id: 9, chat_id: "c-igor", sender_id: "igor", kind: "text", body: "Созвонимся вечером?", created_at: ago(200) },
       { id: 10, chat_id: "c-igor", sender_id: "me", kind: "text", body: "Ок, давай в 8", created_at: ago(190) },
@@ -197,7 +195,7 @@ function demo() {
   try { db = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch { db = seed(); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
   const P = (id) => db.profiles[id];
-  const REPLIES = ["Ха, круто 😄", "Согласна!", "Сейчас гляну", "Давай вечером обсудим", "Огонь 🔥", "👍", "А можно подробнее?", "Скинь макет, пожалуйста"];
+  const REPLIES = ["Ха, круто", "Согласна!", "Сейчас гляну", "Давай вечером обсудим", "Огонь", "Хорошо", "А можно подробнее?", "Скинь макет, пожалуйста"];
 
   function push(m) { m.id = ++db.seq; m.created_at = now(); db.messages.push(m); save(); emit("message", m); return m; }
   function autoReply(chat, mine) {
@@ -207,7 +205,7 @@ function demo() {
     setTimeout(() => { db.peerRead[chat.id] = now(); save(); emit("message", { chat_id: chat.id, _read: true }); }, 900);
     setTimeout(() => emit("typing", { chatId: chat.id, from: who }), 1400);
     setTimeout(() => {
-      if (mine.kind === "gift") push({ chat_id: chat.id, sender_id: who, kind: "text", body: "Ого, спасибо за подарок! 😍" });
+      if (mine.kind === "gift") push({ chat_id: chat.id, sender_id: who, kind: "text", body: "Ого, спасибо за подарок!" });
       else if (Math.random() < 0.25) push({ chat_id: chat.id, sender_id: who, kind: "sticker", payload: { sticker: STICKERS[Math.floor(Math.random() * 6)].id } });
       else push({ chat_id: chat.id, sender_id: who, kind: "text", body: REPLIES[Math.floor(Math.random() * REPLIES.length)] });
     }, 3000);
@@ -263,7 +261,6 @@ function demo() {
     },
     async createGroup(title, members) { const c = { id: "g" + Date.now(), kind: "group", title, members: ["me", ...members] }; db.chats.push(c); push({ chat_id: c.id, sender_id: "me", kind: "system", body: "Группа создана" }); return c.id; },
     signal() {}, joinChat() {}, typing() {},
-    // для админ-демо: начислить монеты
     _coins(n) { P("me").coins += n; save(); },
   };
   return api;
