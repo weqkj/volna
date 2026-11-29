@@ -61,10 +61,10 @@ async function supa() {
   const api = {
     demo: false,
     async init() { const { data } = await sb.auth.getSession(); return data.session ? afterLogin() : null; },
-    async loginStart() { const r = await fn("auth", { action: "start" }); nonce = r.nonce; return r; },
-    async loginStatus() { return nonce ? fn("auth", { action: "status", nonce }) : { ready: false }; },
+    async loginStart() { const r = await fn("super-worker", { action: "start" }); nonce = r.nonce; return r; },
+    async loginStatus() { return nonce ? fn("super-worker", { action: "status", nonce }) : { ready: false }; },
     async loginVerify(code) {
-      const r = await fn("auth", { action: "verify", nonce, code });
+      const r = await fn("super-worker", { action: "verify", nonce, code });
       const { error } = await sb.auth.signInWithPassword({ email: r.email, password: r.password });
       if (error) throw error;
       return afterLogin();
