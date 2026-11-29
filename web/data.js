@@ -26,12 +26,21 @@ export const on = (k, f) => listeners[k].push(f);
 async function supa() {
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/+esm");
   const sb = createClient(C.supabaseUrl, C.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
-  const fn = (name, body) =>
-    fetch(`${C.supabaseUrl}/functions/v1/${name}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: C.supabaseAnonKey, Authorization: `Bearer ${C.supabaseAnonKey}` },
-      body: JSON.stringify(body),
-    }).then(async (r) => { const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || "Ошибка сервера"); return j; });
+
+  // Штатный вызов Edge Functions (корректно работает с ключами sb_publishable_...)
+  const fn = async (name, body) => {
+    const { data, error } = await sb.functions.invoke(name, { body });
+    if (error) {
+      let msg = error.message || "Ошибка сервера";
+      try {
+        const ctx = await error.context?.json?.();
+        if (ctx?.error) msg = ctx.error;
+      } catch {}
+      throw new Error(msg);
+    }
+    if (data?.error) throw new Error(data.error);
+    return data;
+  };
 
   let uid = null, nonce = null, myChannel = null, chatChannels = {};
   const profCache = {};
@@ -152,7 +161,7 @@ function demo() {
     profiles: {
       me: { id: "me", name: "Вы", username: "you", bio: "Пробую Volna", color: "#6750A4", coins: 1250, premium_until: new Date(Date.now() + 7 * 864e5).toISOString(), badges: ["dev", "early"], last_seen: now() },
       masha: { id: "masha", name: "Маша", username: "masha", bio: "Дизайнер интерфейсов", color: "#E46962", coins: 0, premium_until: new Date(Date.now() + 9e9).toISOString(), badges: ["friend", "verified"], last_seen: now() },
-      igor: { id: "igor", name: "Игорь", username: "igor_dev", bio: "Бэкенд и кофе", color: "#E39B3B", coins: 0, badges: ["mod"], last_seen: ago(25) },
+      igor: { id: "igor", name: "Игорь", username: "igor_dev", bio: "Бэкенд и кофе", color: "#E39B3B", coins: 0, premium_until: new Date(Date.now() + 9e9).toISOString(), badges: ["mod"], last_seen: ago(25) },
       alina: { id: "alina", name: "Алина", username: "alina", bio: "", color: "#8E6BD8", coins: 0, badges: [], last_seen: ago(300) },
       oleg: { id: "oleg", name: "Олег", username: "oleg", color: "#3C8DDE", badges: [], last_seen: ago(5) },
       nuxoku: { id: "nuxoku", name: "nuxoku", username: "nuxoku", bio: "Создатель Volna. Монеты — пишите мне.", color: "#B4306B", badges: ["dev", "verified", "vip"], premium_until: new Date(Date.now() + 9e10).toISOString(), last_seen: now() },
