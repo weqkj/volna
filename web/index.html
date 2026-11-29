@@ -14,6 +14,51 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<style>
+  /* Плавные анимации и аппаратное ускорение для iOS Safari */
+  html, body, #app {
+    height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-overflow-scrolling: touch;
+  }
+  .scr, .btn, .ib, .fab, .glass, .round, .tab, .drawer, .sheet, .scrim, .toast, .blob {
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+  }
+  .scr {
+    -webkit-transition: opacity 0.32s cubic-bezier(0.2, 0, 0, 1), -webkit-transform 0.32s cubic-bezier(0.2, 0, 0, 1);
+    transition: opacity 0.32s cubic-bezier(0.2, 0, 0, 1), transform 0.32s cubic-bezier(0.2, 0, 0, 1);
+  }
+  .scr.hidden {
+    opacity: 0;
+    pointer-events: none;
+    -webkit-transform: translate3d(0, 14px, 0) scale(0.985);
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  .btn, .ib, .fab, .round, .tab {
+    -webkit-transition: -webkit-transform 0.2s cubic-bezier(0.2, 0, 0, 1), opacity 0.2s ease, background-color 0.2s ease;
+    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), opacity 0.2s ease, background-color 0.2s ease;
+  }
+  .btn:active, .ib:active, .fab:active, .round:active {
+    -webkit-transform: scale(0.96) translateZ(0);
+    transform: scale(0.96) translateZ(0);
+  }
+  .drawer, .sheet, .toast {
+    -webkit-transition: -webkit-transform 0.34s cubic-bezier(0.2, 0, 0, 1), opacity 0.28s ease;
+    transition: transform 0.34s cubic-bezier(0.2, 0, 0, 1), opacity 0.28s ease;
+  }
+  .scrim {
+    -webkit-transition: opacity 0.3s cubic-bezier(0.2, 0, 0, 1);
+    transition: opacity 0.3s cubic-bezier(0.2, 0, 0, 1);
+  }
+  .list, .msgs {
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js" defer></script>
 <script src="config.js"></script>
 </head>
@@ -49,10 +94,10 @@
   <div class="page">
     <div class="h1" style="font-size:32px">Вход через Telegram</div>
     <div class="muted" style="line-height:1.5">Код подтверждения придёт от нашего бота в Telegram. Бесплатно, без SMS.</div>
-    <div class="step"><b>1</b><div>Нажмите кнопку ниже: откроется бот. Нажмите в нём <b>«Старт»</b>.</div></div>
+    <div class="step"><b>1</b><div>Нажмите кнопку ниже: откроется бот. Нажмите в нём <strong>«Старт»</strong>.</div></div>
     <div class="step"><b>2</b><div>Бот пришлёт 6-значный код. Вернитесь сюда и введите его.</div></div>
     <div style="flex:1"></div>
-    <a class="btn tgbtn" id="tgLink" href="#" target="_blank" rel="noopener" style="text-decoration:none"><svg style="width:22px;height:22px"><use href="#tg"/></svg>Открыть бота</a>
+    <a class="btn tgbtn" id="tgLink" href="https://t.me/volacodesbot" target="_blank" rel="noopener" style="text-decoration:none"><svg style="width:22px;height:22px"><use href="#tg"/></svg>Открыть бота</a>
     <button class="btn ton" id="toCode">У меня есть код</button>
   </div>
 </section>
